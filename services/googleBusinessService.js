@@ -6,7 +6,6 @@ const logger = require("../utils/logger");
 const { encrypt, decrypt } = require("../utils/cryptoUtils");
 const OAuthState = require("../models/OAuthState");
 const GoogleConnection = require("../models/GoogleBusinessConnection");
-const TenantSocialCredential = require("../models/TenantSocialCredential");
 const READ_ONLY = true;
 const SCOPES = [
   "openid",
@@ -14,19 +13,12 @@ const SCOPES = [
   "https://www.googleapis.com/auth/userinfo.profile",
   "https://www.googleapis.com/auth/business.manage",
 ];
-async function oauth(tenantId) {
-  let clientId, clientSecret, redirect;
-  const row = await TenantSocialCredential.findOne({ tenantId, platform: "google_business", enabled: true }).select("+clientId +clientSecret");
-  if (row) {
-    clientId = decrypt(row.clientId);
-    clientSecret = decrypt(row.clientSecret);
-    redirect = row.redirectUri;
-  } else {
-    clientId = process.env.GOOGLE_BUSINESS_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
-    clientSecret = process.env.GOOGLE_BUSINESS_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET;
-    redirect = process.env.GOOGLE_BUSINESS_REDIRECT_URI || `${process.env.BACKEND_URL || "http://localhost:8000"}/api/google-business/callback`;
-  }
-  if (!clientId || !clientSecret) throw new Error("Google Business Profile is not configured for this tenant");
+// The site's own Google OAuth client (server environment); business owners never supply keys.
+async function oauth() {
+  const clientId = process.env.GOOGLE_BUSINESS_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_BUSINESS_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET;
+  const redirect = process.env.GOOGLE_BUSINESS_REDIRECT_URI || `${process.env.BACKEND_URL || "http://localhost:8000"}/api/google-business/callback`;
+  if (!clientId || !clientSecret) throw new Error("Google Business Profile isn't available on this site yet");
   if (process.env.NODE_ENV === "production" && !/^https:\/\//i.test(redirect)) throw new Error("Google redirect URI must use HTTPS in production");
   return { client: new OAuth2Client(clientId, clientSecret, redirect), clientId, redirect };
 }

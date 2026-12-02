@@ -2,7 +2,6 @@
 const express = require("express");
 const router = express.Router();
 const { authMiddleware } = require("../middlewares/authMiddleware");
-const credentialController = require("../controllers/socialCredentialController");
 const {
   getAuthUrl,
   connectAccount,
@@ -11,12 +10,12 @@ const {
   refreshAccountToken,
   verifyOrPost,
   handleCallback,
+  getAvailability,
 } = require("../controllers/socialIntegrationController");
 
 router.get("/auth-url", authMiddleware, getAuthUrl);
-router.get("/config", authMiddleware, credentialController.list);
-router.put("/config/:platform", authMiddleware, credentialController.save);
-router.delete("/config/:platform", authMiddleware, credentialController.remove);
+// Read-only: which platforms the site can connect. Owners never enter API keys.
+router.get("/config", authMiddleware, getAvailability);
 router.get("/callback/:platform", handleCallback);
 router.post("/connect", authMiddleware, connectAccount);
 router.post("/disconnect", authMiddleware, disconnectAccount);
