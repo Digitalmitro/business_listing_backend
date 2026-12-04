@@ -1491,11 +1491,15 @@ exports.updateBusiness = async (req, res) => {
       updates.kyc.status !== "pending" &&
       updates.kyc.status !== business.kyc?.status
     ) {
-      await addJob("kyc-email", {
-        businessId: updatedBusiness._id,
-        status: updates.kyc.status,
-        rejectionReason: updates.kyc.rejectionReason,
-      });
+      try {
+        await addJob("kyc-email", {
+          businessId: updatedBusiness._id,
+          status: updates.kyc.status,
+          rejectionReason: updates.kyc.rejectionReason,
+        });
+      } catch (queueError) {
+        console.error("kyc-email not queued:", queueError.message);
+      }
     }
 
     return res.status(200).json({

@@ -1,4 +1,5 @@
 const express = require("express");
+const { persistBusinessImages } = require("../middlewares/persistBusinessImages");
 const { upload } = require("../config/multerConfig");
 const {
   createBusiness,
@@ -53,6 +54,7 @@ router.post(
     { name: "businessLogo", maxCount: 1 },
     { name: "photos", maxCount: 5 },
   ]),
+  persistBusinessImages(),
   createBusiness
 );
 router.get("/distinct-countries", getDistinctCountries);
@@ -66,6 +68,7 @@ router.put(
     { name: "photos", maxCount: 5 },
   ]),
   requireBusinessAccess(fromBusinessData),
+  persistBusinessImages(),
   updateBusiness
 );
 

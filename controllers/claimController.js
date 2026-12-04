@@ -131,7 +131,11 @@ const submitClaim = async (req, res) => {
     });
 
     // Receipt to the claimant + notice to the current owner (workers/claimWorker.js).
-    await addJob("claim-email", { claimId: claim._id, status: "submitted" });
+    try {
+      await addJob("claim-email", { claimId: claim._id, status: "submitted" });
+    } catch (queueError) {
+      console.error("claim-email not queued:", queueError.message);
+    }
 
     res.status(201).json({
       message: "Claim submitted successfully. Awaiting admin approval.",

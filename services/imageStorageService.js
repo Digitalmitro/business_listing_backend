@@ -38,6 +38,7 @@ const FOLDERS = Object.freeze({
   popularSearch: "popular-searches",
   topCountry: "top-countries",
   blog: "blog",
+  business: "businesses",
 });
 
 class ImageStorageError extends Error {

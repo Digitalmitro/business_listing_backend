@@ -103,8 +103,12 @@ exports.register = async (req, res) => {
     user.tenantId = tenant._id;
     await user.save();
 
-    // Add welcome email job to queue
-    await addJob("welcome-email", { userId: user._id });
+    // Welcome email: the account is already saved, so a queue problem must not fail the signup.
+    try {
+      await addJob("welcome-email", { userId: user._id });
+    } catch (queueError) {
+      console.error("welcome-email not queued:", queueError.message);
+    }
 
     res.status(201).json({ message: "User registered successfully" });
   } catch (error) {
@@ -282,8 +286,12 @@ exports.googleLogin = async (req, res) => {
       user.tenantId = tenant._id;
       await user.save();
 
-      // Add welcome email job to queue for new SSO users
-      await addJob("welcome-email", { userId: user._id });
+      // Welcome email for new SSO users; never block the login on the queue.
+      try {
+        await addJob("welcome-email", { userId: user._id });
+      } catch (queueError) {
+        console.error("welcome-email not queued:", queueError.message);
+      }
     } else if (!user.tenantId) {
       const tenant = await Tenant.create({ ownerUserId: user._id, name: user.full_name || name });
       user.tenantId = tenant._id;

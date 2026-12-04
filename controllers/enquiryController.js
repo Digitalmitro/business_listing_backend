@@ -74,15 +74,19 @@ exports.createEnquiry = async (req, res) => {
         });
 
         // 3. Queue Email to Business Owner
-        await addJob("enquiry-email", {
-          enquiry: {
-            name: newEnquiry.name,
-            phone: newEnquiry.phone,
-            interest: newEnquiry.interest,
-            location: newEnquiry.location,
-          },
-          businessId: business._id,
-        });
+        try {
+          await addJob("enquiry-email", {
+            enquiry: {
+              name: newEnquiry.name,
+              phone: newEnquiry.phone,
+              interest: newEnquiry.interest,
+              location: newEnquiry.location,
+            },
+            businessId: business._id,
+          });
+        } catch (queueError) {
+          console.error("enquiry-email not queued:", queueError.message);
+        }
       }
     }
 

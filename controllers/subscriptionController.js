@@ -283,12 +283,16 @@ const handlePayPalWebhook = async (req, res) => {
         });
 
         // Add purchase email job to queue
-        await addJob("purchase-email", {
-          businessId: business._id,
-          packageDetails: {
-            packageName: business.subscription.packageName,
-          },
-        });
+        try {
+          await addJob("purchase-email", {
+            businessId: business._id,
+            packageDetails: {
+              packageName: business.subscription.packageName,
+            },
+          });
+        } catch (queueError) {
+          console.error("purchase-email not queued:", queueError.message);
+        }
         break;
       case "BILLING.SUBSCRIPTION.CANCELLED":
       case "BILLING.SUBSCRIPTION.EXPIRED":
@@ -428,12 +432,16 @@ const verifyRazorpayWebhook = async (req, res) => {
       });
 
       // Add purchase email job to queue
-      await addJob("purchase-email", {
-        businessId: business._id,
-        packageDetails: {
-          packageName: business.subscription.packageName,
-        },
-      });
+      try {
+        await addJob("purchase-email", {
+          businessId: business._id,
+          packageDetails: {
+            packageName: business.subscription.packageName,
+          },
+        });
+      } catch (queueError) {
+        console.error("purchase-email not queued:", queueError.message);
+      }
     }
   }
 
@@ -494,10 +502,14 @@ const verifyRazorpaySubscription = async (req, res) => {
       category: "subscription",
     });
 
-    await addJob("purchase-email", {
-      businessId: business._id,
-      packageDetails: { packageName: business.subscription.packageName },
-    });
+    try {
+      await addJob("purchase-email", {
+        businessId: business._id,
+        packageDetails: { packageName: business.subscription.packageName },
+      });
+    } catch (queueError) {
+      console.error("purchase-email not queued:", queueError.message);
+    }
 
     res.json({ success: true, message: "Subscription activated successfully" });
   } catch (error) {

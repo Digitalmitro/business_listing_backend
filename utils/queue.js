@@ -165,12 +165,25 @@ async function addJob(queueName, jobData, options = {}) {
     if (!queue) {
       throw new Error(`Queue ${queueName} not found`);
     }
-    const job = await queue.add(queueName, jobData, {
-      ...options,
-      jobId: options.jobId || `${queueName}-${Date.now()}-${Math.random().toString(36).substring(2)}`,
-      removeOnComplete: { count: 100 }, // Keep last 100 for debugging
-      removeOnFail: { count: 500 },     // Keep last 500 fails
-    });
+    // The Redis connection retries forever (maxRetriesPerRequest: null, required by
+    // BullMQ), so when Redis is unreachable queue.add() never settles and the HTTP
+    // request that queued the job hangs until the client gives up. Bound the wait.
+    const timeoutMs = Number(process.env.QUEUE_ADD_TIMEOUT_MS) || 5000;
+    let timer;
+    const job = await Promise.race([
+      queue.add(queueName, jobData, {
+        ...options,
+        jobId: options.jobId || `${queueName}-${Date.now()}-${Math.random().toString(36).substring(2)}`,
+        removeOnComplete: { count: 100 }, // Keep last 100 for debugging
+        removeOnFail: { count: 500 },     // Keep last 500 fails
+      }),
+      new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`Timed out after ${timeoutMs}ms adding a job to "${queueName}" (is Redis reachable?)`)),
+          timeoutMs
+        );
+      }),
+    ]).finally(() => clearTimeout(timer));
     logger.info('queue.job_added', 'Job added to BullMQ queue', {
       queue: queueName,
       jobId: job.id,
