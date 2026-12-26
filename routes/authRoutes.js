@@ -14,6 +14,7 @@ const {
   updateUserProfile,
   sendOTP,
   deleteById,
+  deleteOwnAccount,
   fetchUserLocation,
   fetchCoordinates,
   exportUsersToExcel,
@@ -34,6 +35,10 @@ router.put(
   upload.fields([{ name: "image", maxCount: 1 }]),
   updateUserProfile
 );
+
+// A signed-in customer deletes their own account (App Store guideline 5.1.1(v)).
+// Must stay above the admin "/:id" route.
+router.delete("/delete-account", authMiddleware, deleteOwnAccount);
 
 // Admin routes
 router.get("/get-all-user", authMiddleware, requireAdmin(["users", "email_marketing"]), getAllUsers);

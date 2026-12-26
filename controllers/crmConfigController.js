@@ -9,6 +9,7 @@ const {
   CrmSchedulerConfig,
 } = require("../models/CrmConfig");
 const { STAGE_PROBABILITIES } = require("../services/crmForecastService");
+const { invalidateCrmSnapshots } = require("../services/crmScope");
 const { LEAD_STAGE } = require("../models/CrmLead");
 
 const BOOKED_STAGE = {
@@ -108,7 +109,7 @@ exports.updatePipelineStages = async (req, res) => {
       internalKey: (s.internalKey || s.name || "").trim(),
       color: s.color || "#6366f1",
       sortOrder: typeof s.sortOrder === "number" ? s.sortOrder : idx + 1,
-      probability: typeof s.probability === "number" ? s.probability : (STAGE_PROBABILITIES[s.name] || 0.1),
+      probability: typeof s.probability === "number" ? s.probability : (STAGE_PROBABILITIES[s.name] ?? 0.1),
       isClosed: Boolean(s.isClosed),
       isWon: Boolean(s.isWon),
       isLost: Boolean(s.isLost),
@@ -117,6 +118,7 @@ exports.updatePipelineStages = async (req, res) => {
     }));
 
     const inserted = await CrmPipelineStage.insertMany(newDocs);
+    await invalidateCrmSnapshots();
     logger.info("Pipeline stages updated via config API", { ownerId, count: inserted.length });
 
     return res.status(200).json({ success: true, stages: inserted });

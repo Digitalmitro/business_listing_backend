@@ -494,6 +494,41 @@ exports.getAllUsers = async (req, res) => {
   }
 };
 
+/**
+ * DELETE /api/auth/delete-account
+ * Password accounts confirm with { password }; Google accounts, which have no
+ * password, confirm with { confirm: "DELETE" }.
+ */
+exports.deleteOwnAccount = async (req, res) => {
+  try {
+    if (req.isAdmin) {
+      return res.status(403).json({ success: false, message: "Admin accounts are managed in the admin panel" });
+    }
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ success: false, message: "Account not found" });
+
+    const { password, confirm } = req.body || {};
+    if (user.password) {
+      if (!password) return res.status(400).json({ success: false, code: "PASSWORD_REQUIRED", message: "Enter your password to delete your account" });
+      if (!(await user.comparePassword(String(password)))) {
+        return res.status(400).json({ success: false, code: "PASSWORD_INCORRECT", message: "That password is not correct" });
+      }
+    } else if (confirm !== "DELETE") {
+      return res.status(400).json({ success: false, code: "CONFIRM_REQUIRED", message: 'Type DELETE to confirm' });
+    }
+
+    const result = await require("../services/accountDeletionService").deleteAccount(user);
+    return res.status(200).json({ success: true, message: "Your account and personal data have been deleted", ...result });
+  } catch (error) {
+    console.error("Account deletion failed:", error.message);
+    return res.status(error.status || 500).json({
+      success: false,
+      ...(error.code ? { code: error.code } : {}),
+      message: error.status ? error.message : "We could not delete your account. Please try again.",
+    });
+  }
+};
+
 // delete by id
 exports.deleteById = async (req, res) => {
   try {

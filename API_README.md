@@ -78,6 +78,7 @@ Base path: `/api/auth`
 | GET | `/api/auth/user-profile` | JWT | Return the authenticated user without the password. |
 | PUT | `/api/auth/update-profile` | JWT | Multipart or JSON profile fields; optional file field `image`. |
 | GET | `/api/auth/get-all-user` | JWT | Admin-intended user list. Query: `search`, `page`, `limit`, `country`. |
+| DELETE | `/api/auth/delete-account` | JWT | Delete your own account. Body `{ password }`, or `{ confirm: "DELETE" }` for Google accounts. Cancels paid plans first; listings stay but lose their owner and KYC documents. |
 | DELETE | `/api/auth/:id` | JWT | Delete a user and detach their businesses. No role check is currently applied. |
 | GET | `/api/auth/fetch-user-location` | Public | Query: `lat`, `lon`; falls back to request-IP geolocation. |
 | POST | `/api/auth/fetch-coordinates` | Public | JSON: `address`; forward-geocode an address. |
@@ -304,7 +305,13 @@ curl -X POST http://localhost:5000/api/business/import \
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
 | POST | `/api/review/reviews` | JWT | Create a business review. |
-| GET | `/api/review/reviews/:businessId` | Public | List reviews for a business. |
+| GET | `/api/review/reviews/:businessId` | Optional JWT | List reviews for a business. Signed-in viewers do not see people they blocked or reviews they reported. |
+| POST | `/api/review/reviews/:reviewId/report` | JWT | Report a review. Body `{ reason, details }`; reasons: `spam`, `offensive`, `harassment`, `false_information`, `privacy`, `other`. |
+| GET | `/api/review/blocked-users` | JWT | People you blocked. |
+| POST | `/api/review/blocked-users` | JWT | Block a user. Body `{ userId }`. |
+| DELETE | `/api/review/blocked-users/:userId` | JWT | Unblock a user. |
+| GET | `/api/review/reports?status=open` | Admin (`business`) | Reported reviews. |
+| PUT | `/api/review/reports/:id` | Admin (`business`) | Resolve a report. Body `{ action: "remove" \| "dismiss" }`. |
 | POST | `/api/review/all-business-reviews` | Public | Return reviews for a supplied business set/filter. |
 
 ### Appointments
@@ -429,7 +436,7 @@ Base path: `/api/subscription`
 | POST | `/api/subscription/verify-razorpay-subscription` | JWT | JSON: Razorpay payment/subscription IDs, signature, and `businessId`. |
 | GET | `/api/subscription/business/:businessId` | JWT | Return a business subscription. |
 | POST | `/api/subscription/cancel/:businessId` | JWT | Cancel a subscription. |
-| POST | `/api/subscription/reactivate/:businessId` | JWT | Reactivate a subscription. |
+| POST | `/api/subscription/reactivate/:businessId` | JWT | Reactivate a subscription. Works only while the payment provider still bills it; a cancelled plan returns `409` and needs a new checkout. |
 | GET | `/api/subscription/admin/all` | JWT | Admin-intended list of every business subscription. |
 
 ## Social integrations
