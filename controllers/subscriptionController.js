@@ -609,6 +609,32 @@ const cancelBusinessSubscription = async (req, res) => {
 };
 
 // REACTIVATE BUSINESS SUBSCRIPTION
+/**
+ * True only when the payment provider says the subscription is billing. A suspended PayPal
+ * subscription is resumed first; a cancelled one can't be, so it needs a new checkout.
+ */
+async function resumeWithProvider(gateway, subscriptionId) {
+  if (gateway === "razorpay") {
+    const subscription = await getRazorpayClient().subscriptions.fetch(subscriptionId);
+    return subscription.status === "active";
+  }
+  if (gateway === "paypal") {
+    const url = `${paypalApiBase()}/v1/billing/subscriptions/${subscriptionId}`;
+    const headers = { "Content-Type": "application/json", Authorization: `Bearer ${await getPayPalAccessToken()}` };
+    const response = await fetch(url, { headers });
+    if (!response.ok) throw new Error(`PayPal responded ${response.status}`);
+    const { status } = await response.json();
+    if (status !== "SUSPENDED") return status === "ACTIVE";
+    const activated = await fetch(`${url}/activate`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ reason: "User requested reactivation" }),
+    });
+    return activated.ok;
+  }
+  return false;
+}
+
 const reactivateBusinessSubscription = async (req, res) => {
   try {
     const { businessId } = req.params;
@@ -621,22 +647,12 @@ const reactivateBusinessSubscription = async (req, res) => {
         .json({ success: false, message: "No subscription found" });
     }
 
-    if (
-      business.subscription.paymentGateway === "paypal" &&
-      business.subscription.subscriptionId
-    ) {
-      const token = await getPayPalAccessToken();
-      await fetch(
-        `${paypalApiBase()}/v1/billing/subscriptions/${business.subscription.subscriptionId}/activate`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ reason: "User requested reactivation" }),
-        }
-      );
+    const { paymentGateway, subscriptionId } = business.subscription;
+    if (!subscriptionId || !(await resumeWithProvider(paymentGateway, subscriptionId))) {
+      return res.status(409).json({
+        success: false,
+        message: "This plan has ended and can't be reactivated. Please choose a plan and pay again.",
+      });
     }
 
     business.subscription.status = "active";
@@ -732,7 +748,27 @@ const adminSetBusinessPlan = async (req, res) => {
   }
 };
 
+/** Stops recurring billing at the payment provider. Throws when the provider refuses. */
+async function cancelWithProvider(gateway, subscriptionId) {
+  if (gateway === "razorpay") {
+    await getRazorpayClient().subscriptions.cancel(subscriptionId);
+    return;
+  }
+  if (gateway === "paypal") {
+    const token = await getPayPalAccessToken();
+    const response = await fetch(`${paypalApiBase()}/v1/billing/subscriptions/${subscriptionId}/cancel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ reason: "Account closed by the user" }),
+    });
+    if (!response.ok) throw new Error(`PayPal responded ${response.status}`);
+    return;
+  }
+  throw new Error(`Unknown payment gateway '${gateway}'`);
+}
+
 module.exports = {
+  cancelWithProvider,
   adminSetBusinessPlan,
   createPayPalSubscription,
   handlePayPalWebhook,

@@ -32,6 +32,8 @@ const CrmJourneyEnrollment = require("../models/CrmJourneyEnrollment");
 const Appointment = require("../models/Appointment");
 const AppointmentNotification = require("../models/AppointmentNotification");
 const Review = require("../models/Review");
+const UserBlock = require("../models/UserBlock");
+const ContentReport = require("../models/ContentReport");
 
 async function ensureBusinessGoogleLocationIndex() {
   const duplicates = await Business.aggregate([
@@ -103,6 +105,8 @@ async function createAllIndexes() {
       // Unique (businessId, userId): one review per user per business. Fails (and is
       // reported below) if duplicates already exist; remove them first.
       { name: "Review", model: Review },
+      { name: "UserBlock", model: UserBlock },
+      { name: "ContentReport", model: ContentReport },
     ];
 
     for (const { name, model } of models) {

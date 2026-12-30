@@ -130,7 +130,8 @@ exports.getReviews = async (req, res) => {
   const { businessId } = req.params;
 
   try {
-    const reviews = await Review.find({ businessId })
+    const hidden = await require("./moderationController").hiddenReviewFilter(req.isAdmin ? null : req.user);
+    const reviews = await Review.find({ businessId, ...hidden })
       .populate("userId", "full_name")
       .populate("categoryId", "name")
       .populate("subCategoryId", "name")
@@ -139,7 +140,7 @@ exports.getReviews = async (req, res) => {
     // Derive serviceName from subCategory or category
     const reviewsWithService = reviews.map((review) => ({
       ...review._doc,
-      serviceName: review.subCategoryId?.name || review.categoryId.name,
+      serviceName: review.subCategoryId?.name || review.categoryId?.name || "",
     }));
 
     res.status(200).json(reviewsWithService);

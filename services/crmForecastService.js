@@ -2,7 +2,7 @@
 "use strict";
 
 const mongoose = require("mongoose");
-const { scopeFilter } = require("./crmScope");
+const { scopeFilter, ALL_OWNERS } = require("./crmScope");
 const { CrmLead } = require("../models/CrmLead");
 const logger = require("../utils/logger");
 
@@ -26,26 +26,22 @@ const STAGE_PROBABILITIES = {
 const { CrmPipelineStage } = require("../models/CrmConfig");
 const { getCache, setCache } = require("../utils/cache");
 
-let cachedProbabilities = null;
-let cachedProbabilitiesTime = 0;
-
-async function getStageProbabilities() {
-  const now = Date.now();
-  if (cachedProbabilities && (now - cachedProbabilitiesTime < 60000)) {
-    return cachedProbabilities;
-  }
+/**
+ * Win probability (0 to 1) per stage: the defaults, then the global stages, then the
+ * owner's own stages. Other owners' stages never apply.
+ */
+async function getStageProbabilities(ownerId) {
   if (mongoose.connection && mongoose.connection.readyState === 1) {
     try {
-      const stages = await CrmPipelineStage.find({}).select("name probability").lean();
-      if (stages && stages.length > 0) {
-        const probMap = {};
+      const owners = ownerId === ALL_OWNERS ? [null] : [null, ownerId];
+      const stages = await CrmPipelineStage.find({ ownerId: { $in: owners } }).select("name probability ownerId").lean();
+      const probMap = {};
+      for (const own of [false, true]) {
         for (const s of stages) {
-          probMap[s.name] = (Number(s.probability) || 0) / 100;
+          if (Boolean(s.ownerId) === own) probMap[s.name] = Number(s.probability) || 0;
         }
-        cachedProbabilities = { ...STAGE_PROBABILITIES, ...probMap };
-        cachedProbabilitiesTime = now;
-        return cachedProbabilities;
       }
+      return { ...STAGE_PROBABILITIES, ...probMap };
     } catch (err) {
       logger.warn("Could not fetch pipeline stages for forecast, using STAGE_PROBABILITIES fallback", { error: err.message });
     }
@@ -81,7 +77,7 @@ async function getRevenueForecast(ownerId, query = {}) {
   const cachedResult = await getCache(cacheKey);
   if (cachedResult) return cachedResult;
 
-  const stageProbabilities = await getStageProbabilities();
+  const stageProbabilities = await getStageProbabilities(ownerId);
 
   if (mongoose.connection && mongoose.connection.readyState === 1) {
     const filter = scopeFilter(ownerId, query.businessId);
