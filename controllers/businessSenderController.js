@@ -47,7 +47,7 @@ exports.connect = async (req, res) => {
       return res.status(403).json({
         success: false,
         code: "plan_required",
-        message: `Sending from your own email address is included from the Basic plan. Your business is on the ${plan.planName} plan.`,
+        message: `Sending from your own email address is included from the Gold plan. Your business is on the ${plan.planName} plan.`,
       });
     }
     const sender = await businessSender.connect({ business: scope.business, ownerId: scope.ownerId, input: req.body || {} });

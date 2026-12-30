@@ -268,8 +268,8 @@ test("importLocation syncs (does not duplicate) when the location is already lin
     googleLocationId: "locations/111111",
     address: { city: "Unknown City" },
     location: { coordinates: [0, 0] },
-    // Linking/syncing an existing listing is a Silver+ plan feature.
-    subscription: { status: "active", packageName: "Silver" },
+    // Linking/syncing an existing listing is a Platinum+ plan feature.
+    subscription: { status: "active", packageName: "Platinum" },
     save: async function () { return this; },
   };
   context.mock.method(Business, "findOne", async () => existing);
@@ -416,7 +416,7 @@ test("importLocation refuses to sync an existing listing on a plan without Googl
   context.mock.method(Business, "findOne", async () => existing);
   await assert.rejects(
     () => service.importLocation(user, { accountName: "accounts/999", locationName: "locations/111111" }),
-    (error) => error.status === 403 && error.code === "plan_required" && /Silver/.test(error.message)
+    (error) => error.status === 403 && error.code === "plan_required" && /Platinum/.test(error.message)
   );
 });
 
@@ -451,7 +451,7 @@ test("importLocation links the owner's chosen listing and imports Google's detai
     contact: { mobile: ["+911111111111"], contactDetails: [{ mobileNumbers: ["+911111111111"] }] },
     address: { city: "Kolkata", area: "Owner Area", landmark: "Near the park" },
     location: { coordinates: [88.36, 22.57] },
-    subscription: { status: "active", packageName: "Gold" },
+    subscription: { status: "active", packageName: "Platinum" },
     save: async function () { this.saved = true; return this; },
   };
   context.mock.method(Business, "findById", async () => target);
@@ -563,7 +563,7 @@ function ownManualListing(overrides = {}) {
     address: { city: "Kolkata", area: "Park St" },
     contact: {},
     location: { coordinates: [88.36, 22.57] },
-    subscription: { status: "active", packageName: "Gold" },
+    subscription: { status: "active", packageName: "Platinum" },
     save: async function () { this.saved = true; return this; },
     ...overrides,
   };
@@ -628,7 +628,7 @@ function otherAccountsListing() {
     businessName: "Art Brain",
     address: { city: "Bengaluru" },
     contact: {},
-    subscription: { status: "active", packageName: "Gold" },
+    subscription: { status: "active", packageName: "Platinum" },
     saves: 0,
     save: async function () { this.saves += 1; return this; },
   };

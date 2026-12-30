@@ -99,7 +99,7 @@ const getBusinessesForSEO = async (req, res) => {
       let displayPackage = "Free";
 
       if (b.subscription && b.subscription.status === "active") {
-        displayPackage = b.subscription.packageName || "Premium";
+        displayPackage = b.subscription.packageName || "Free";
       }
       // If status is pending/canceled/inactive → show "Free"
 

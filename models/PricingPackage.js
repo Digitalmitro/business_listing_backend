@@ -1,8 +1,8 @@
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
 
-// Fixed paid plans (a business without an active one is on "Free").
-const PACKAGE_NAMES = ['Basic', 'Silver', 'Gold', 'Premium'];
+// Fixed packages; Silver is the free one (a business without a subscription is on "Free").
+const PACKAGE_NAMES = ['Silver', 'Gold', 'Platinum', 'Diamond'];
 const REMINDER_KEYS = ['3d', '2d', '1d', '30m', '10m'];
 
 const FeatureItemSchema = new Schema({
@@ -35,7 +35,8 @@ const PricingPackageSchema = new Schema({
     enum: PACKAGE_NAMES,
     unique: true
   },
-  // 0 means "not priced in this currency yet": the pricing page shows USD instead.
+  // 0 means "not priced in this currency yet": the pricing page shows USD instead
+  // (a package that is 0 in every currency is free).
   priceINR: {
     type: Number,
     required: true,
@@ -68,7 +69,8 @@ const PricingPackageSchema = new Schema({
     type: EntitlementsSchema,
     default: undefined
   },
-  // Legacy boolean feature flags of the old Silver/Gold/Platinum/Diamond packages.
+  // The core listing features as yes/no flags (searchVisibility, gallery, aiSEO, ...).
+  // New features live in `entitlements` and, for anything extra, `featureGroups`.
   features: {
     type: Schema.Types.Mixed,
     default: {}

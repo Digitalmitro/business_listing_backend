@@ -1,6 +1,6 @@
-// Seeds the pricing packages (Basic / Silver / Gold / Premium) on an EMPTY or test DB.
-// It replaces every package. On a database with paying businesses use
-// scripts/migratePricingPlans.js instead, which also maps existing subscriptions.
+// Seeds the pricing packages (Silver / Gold / Platinum / Diamond) on an EMPTY or test DB.
+// It replaces every package (and their ids). The live database already has these packages:
+// don't run it there; edit prices and features in Admin → Packages.
 require("dotenv").config({ path: require('path').resolve(__dirname, '../.env') });
 const mongoose = require('mongoose');
 const PricingPackage = require('../models/PricingPackage');

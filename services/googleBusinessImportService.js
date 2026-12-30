@@ -301,12 +301,12 @@ async function findLinkCandidates(userId, profile) {
     .map((b) => ({ _id: String(b._id), businessName: b.businessName, city: b.address?.city || "", area: b.address?.area || "" }));
 }
 
-/** Silver and higher include linking/syncing an existing listing with Google. */
+/** Platinum and higher include linking/syncing an existing listing with Google. */
 async function assertGoogleIntegrationAllowed(business) {
   const plans = require("./planEntitlements");
   const { planName, entitlements } = await plans.getPlanEntitlements(business);
   if (!entitlements.googleBusiness) {
-    throw Object.assign(new Error(`Connecting an existing listing to Google Business Profile is included from the Silver plan. "${business.businessName}" is on the ${planName} plan.`), {
+    throw Object.assign(new Error(`Connecting an existing listing to Google Business Profile is included from the Platinum plan. "${business.businessName}" is on the ${planName} plan.`), {
       status: 403,
       code: "plan_required",
     });

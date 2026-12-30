@@ -3,7 +3,8 @@
 /**
  * Which customer-facing email features a business's subscription plan includes.
  *
- * Plans are Free (no active subscription), Basic, Silver, Gold and Premium.
+ * Plans are Free (no active subscription), Silver (the free package), Gold, Platinum
+ * and Diamond.
  * Each PricingPackage document may carry its own `entitlements`; anything it
  * leaves out falls back to DEFAULT_ENTITLEMENTS below, so a package edited in the
  * admin panel can never accidentally grant or lose a feature it doesn't mention.
@@ -19,12 +20,12 @@ const mongoose = require("mongoose");
 const Business = require("../models/Business");
 const PricingPackage = require("../models/PricingPackage");
 
-const PLAN_NAMES = ["Free", "Basic", "Silver", "Gold", "Premium"];
+const PLAN_NAMES = ["Free", "Silver", "Gold", "Platinum", "Diamond"];
 const PAID_PLAN_NAMES = PLAN_NAMES.slice(1);
 const ALL_REMINDER_KEYS = ["3d", "2d", "1d", "30m", "10m"];
 
-/** Older package names still stored on some businesses. */
-const LEGACY_PLAN_NAMES = { Platinum: "Gold", Diamond: "Premium" };
+/** Names from the short-lived Basic/Silver/Gold/Premium catalogue, in case any were stored. */
+const LEGACY_PLAN_NAMES = { Basic: "Gold", Premium: "Diamond" };
 
 const NONE = Object.freeze({
   ownSender: false,
@@ -39,9 +40,10 @@ const NONE = Object.freeze({
 
 const DEFAULT_ENTITLEMENTS = Object.freeze({
   Free: NONE,
-  Basic: { ...NONE, ownSender: true, bookingEmails: true },
-  Silver: { ...NONE, ownSender: true, bookingEmails: true, bookingReminders: ["1d", "30m"], googleBusiness: true },
-  Gold: {
+  // Silver is the free listing package.
+  Silver: NONE,
+  Gold: { ...NONE, ownSender: true, bookingEmails: true },
+  Platinum: {
     ...NONE,
     ownSender: true,
     bookingEmails: true,
@@ -50,7 +52,7 @@ const DEFAULT_ENTITLEMENTS = Object.freeze({
     crmLeadEmails: true,
     googleBusiness: true,
   },
-  Premium: {
+  Diamond: {
     ownSender: true,
     bookingEmails: true,
     bookingReminders: ALL_REMINDER_KEYS,
@@ -74,9 +76,9 @@ const EMAIL_KINDS = {
 function normalizePlanName(name) {
   const raw = String(name || "").trim();
   if (!raw) return "Free";
-  if (LEGACY_PLAN_NAMES[raw]) return LEGACY_PLAN_NAMES[raw];
-  const match = PLAN_NAMES.find((p) => p.toLowerCase() === raw.toLowerCase());
-  return match || "Free";
+  const same = (p) => p.toLowerCase() === raw.toLowerCase();
+  const legacy = Object.keys(LEGACY_PLAN_NAMES).find(same);
+  return PLAN_NAMES.find(same) || LEGACY_PLAN_NAMES[legacy] || "Free";
 }
 
 /**

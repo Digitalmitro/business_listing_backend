@@ -28,6 +28,11 @@ const Business = require("../models/Business");
 const PricingPackage = require("../models/PricingPackage");
 const { buildPackages } = require("../seed/pricingPlans.data");
 
+// Retired: the Silver/Gold/Platinum/Diamond packages were kept, so running this would
+// remap paying businesses to plan names that no longer exist.
+console.error("migratePricingPlans.js is retired: the Silver/Gold/Platinum/Diamond packages are in use. Nothing was changed.");
+process.exit(1);
+
 const APPLY = process.argv.includes("--apply");
 const OLD_TO_NEW = { Silver: "Free", Gold: "Basic", Platinum: "Gold", Diamond: "Premium" };
 

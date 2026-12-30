@@ -676,7 +676,7 @@ const getAllBusinessSubscriptions = async (req, res) => {
 };
 
 // ADMIN: SET A BUSINESS'S PLAN WITHOUT A GATEWAY (offline payment, complimentary plan)
-// PATCH /api/subscription/admin/business/:businessId  { packageName: "Basic"|"Silver"|"Gold"|"Premium"|"Free", endDate? }
+// PATCH /api/subscription/admin/business/:businessId  { packageName: "Silver"|"Gold"|"Platinum"|"Diamond"|"Free", endDate? }
 const adminSetBusinessPlan = async (req, res) => {
   try {
     if (!req.isAdmin) return res.status(403).json({ success: false, message: "Admin access required" });

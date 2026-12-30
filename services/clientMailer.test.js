@@ -27,22 +27,20 @@ test("a Free business never sends customer emails, even with a verified sender",
   assert.equal(sent.length, 0);
 });
 
-test("reminders are sent only for the reminder keys the plan includes", async (context) => {
+test("reminders are sent only for plans that include them", async (context) => {
   const sent = stubVerifiedSender(context);
-  const basic3d = await clientMailer.sendAsBusiness({ business: businessOn("Basic"), kind: "booking", reminderKey: "1d", to: "c@x.test", subject: "s", html: "h" });
-  assert.equal(basic3d.skipped, true);
-  assert.match(basic3d.reason, /needs Silver/);
-  const silver1d = await clientMailer.sendAsBusiness({ business: businessOn("Silver"), kind: "booking", reminderKey: "1d", to: "c@x.test", subject: "s", html: "h" });
-  assert.equal(silver1d.success, true);
-  const silver3d = await clientMailer.sendAsBusiness({ business: businessOn("Silver"), kind: "booking", reminderKey: "3d", to: "c@x.test", subject: "s", html: "h" });
-  assert.match(silver3d.reason, /needs Gold/);
+  const gold = await clientMailer.sendAsBusiness({ business: businessOn("Gold"), kind: "booking", reminderKey: "1d", to: "c@x.test", subject: "s", html: "h" });
+  assert.equal(gold.skipped, true);
+  assert.match(gold.reason, /needs Platinum/);
+  const platinum = await clientMailer.sendAsBusiness({ business: businessOn("Platinum"), kind: "booking", reminderKey: "1d", to: "c@x.test", subject: "s", html: "h" });
+  assert.equal(platinum.success, true);
   assert.equal(sent.length, 1);
 });
 
 test("emails go out FROM the business's own verified address (never a UC address)", async (context) => {
   const sent = stubVerifiedSender(context);
   const res = await clientMailer.sendAsBusiness({
-    business: businessOn("Gold"),
+    business: businessOn("Platinum"),
     kind: "crm_automation",
     to: "lead@x.test",
     subject: "Hi",
@@ -63,7 +61,7 @@ test("without a verified sender the email goes out through the platform sender",
   const platform = require("./sendMail");
   const sent = [];
   context.mock.method(platform, "sendMail", async (to, subject, html, options) => { sent.push({ to, subject, html, options }); return { success: true, info: { messageId: "<p1@uc.test>" } }; });
-  const res = await clientMailer.sendAsBusiness({ business: businessOn("Premium"), kind: "booking", to: "c@x.test", subject: "s", html: "h", replyTo: "owner@x.test" });
+  const res = await clientMailer.sendAsBusiness({ business: businessOn("Diamond"), kind: "booking", to: "c@x.test", subject: "s", html: "h", replyTo: "owner@x.test" });
   assert.equal(res.success, true);
   assert.equal(res.via, "platform");
   assert.equal(sent.length, 1);
@@ -74,7 +72,7 @@ test("without a verified sender the email goes out through the platform sender",
 test("a platform-sender failure is returned as an error to retry", async (context) => {
   context.mock.method(businessSender, "getVerifiedTransport", async () => null);
   context.mock.method(require("./sendMail"), "sendMail", async () => ({ success: false, error: new Error("535 auth failed") }));
-  const res = await clientMailer.sendAsBusiness({ business: businessOn("Premium"), kind: "booking", to: "c@x.test", subject: "s", html: "h" });
+  const res = await clientMailer.sendAsBusiness({ business: businessOn("Diamond"), kind: "booking", to: "c@x.test", subject: "s", html: "h" });
   assert.equal(res.success, false);
   assert.equal(res.skipped, undefined);
   assert.match(res.error.message, /535/);
@@ -84,7 +82,7 @@ test("journey and AI emails (sent to whole lists) never use the platform sender"
   context.mock.method(businessSender, "getVerifiedTransport", async () => null);
   const platform = context.mock.method(require("./sendMail"), "sendMail", async () => ({ success: true, info: {} }));
   for (const kind of ["journey", "ai"]) {
-    const res = await clientMailer.sendAsBusiness({ business: businessOn("Premium"), kind, to: "c@x.test", subject: "s", html: "h" });
+    const res = await clientMailer.sendAsBusiness({ business: businessOn("Diamond"), kind, to: "c@x.test", subject: "s", html: "h" });
     assert.equal(res.skipped, true);
     assert.equal(res.code, clientMailer.SKIP.sender);
   }
@@ -96,7 +94,7 @@ test("CLIENT_MAIL_PLATFORM_FALLBACK=false restores the strict own-sender-only ru
   const prev = process.env.CLIENT_MAIL_PLATFORM_FALLBACK;
   process.env.CLIENT_MAIL_PLATFORM_FALLBACK = "false";
   try {
-    const res = await clientMailer.sendAsBusiness({ business: businessOn("Premium"), kind: "booking", to: "c@x.test", subject: "s", html: "h" });
+    const res = await clientMailer.sendAsBusiness({ business: businessOn("Diamond"), kind: "booking", to: "c@x.test", subject: "s", html: "h" });
     assert.equal(res.skipped, true);
     assert.equal(res.code, clientMailer.SKIP.sender);
   } finally {
@@ -104,19 +102,19 @@ test("CLIENT_MAIL_PLATFORM_FALLBACK=false restores the strict own-sender-only ru
   }
 });
 
-test("CRM emails need Gold, journeys and AI need Premium", async (context) => {
+test("CRM emails need Platinum, journeys and AI need Diamond", async (context) => {
   stubVerifiedSender(context);
-  const silverCrm = await clientMailer.sendAsBusiness({ business: businessOn("Silver"), kind: "crm_automation", to: "c@x.test", subject: "s", html: "h" });
-  assert.match(silverCrm.reason, /needs Gold/);
-  const goldJourney = await clientMailer.sendAsBusiness({ business: businessOn("Gold"), kind: "journey", to: "c@x.test", subject: "s", html: "h" });
-  assert.match(goldJourney.reason, /needs Premium/);
-  const premiumJourney = await clientMailer.sendAsBusiness({ business: businessOn("Premium"), kind: "journey", to: "c@x.test", subject: "s", html: "h" });
-  assert.equal(premiumJourney.success, true);
+  const goldCrm = await clientMailer.sendAsBusiness({ business: businessOn("Gold"), kind: "crm_automation", to: "c@x.test", subject: "s", html: "h" });
+  assert.match(goldCrm.reason, /needs Platinum/);
+  const platinumJourney = await clientMailer.sendAsBusiness({ business: businessOn("Platinum"), kind: "journey", to: "c@x.test", subject: "s", html: "h" });
+  assert.match(platinumJourney.reason, /needs Diamond/);
+  const diamondJourney = await clientMailer.sendAsBusiness({ business: businessOn("Diamond"), kind: "journey", to: "c@x.test", subject: "s", html: "h" });
+  assert.equal(diamondJourney.success, true);
 });
 
 test("an SMTP failure is returned as an error to retry, not a skip", async (context) => {
   stubVerifiedSender(context, { sendMail: async () => { throw new Error("421 try again later"); } });
-  const res = await clientMailer.sendAsBusiness({ business: businessOn("Basic"), kind: "booking", to: "c@x.test", subject: "s", html: "h" });
+  const res = await clientMailer.sendAsBusiness({ business: businessOn("Gold"), kind: "booking", to: "c@x.test", subject: "s", html: "h" });
   assert.equal(res.success, false);
   assert.equal(res.skipped, undefined);
   assert.match(res.error.message, /421/);
